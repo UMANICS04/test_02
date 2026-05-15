@@ -1,0 +1,949 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>CUET CBT Simulator</title>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+body { margin:0; font-family:Arial; background:#f1f3f6; }
+
+/* START SCREEN */
+#startScreen {
+    text-align:center;
+    padding:100px;
+    background: linear-gradient(135deg,#4facfe,#00f2fe);
+    color:white;
+    height:100vh;
+}
+
+/* HEADER */
+.header {
+    background:#0b3c6f;
+    color:white;
+    padding:10px;
+    display:flex;
+    justify-content:space-between;
+}
+
+/* LAYOUT */
+.container { display:flex; }
+
+.left { width:70%; padding:20px; background:white; }
+.right { width:30%; padding:15px; background:white; border-left:2px solid #ccc; }
+
+/* QUESTION */
+.question { font-size:18px; margin-bottom:20px; }
+
+/* OPTIONS */
+.options label {
+    display:block;
+    padding:10px;
+    margin:8px 0;
+    border:1px solid #ccc;
+    border-radius:5px;
+    cursor:pointer;
+}
+
+/* BUTTONS */
+.controls button {
+    margin:5px;
+    padding:8px 14px;
+    border:none;
+    border-radius:4px;
+    cursor:pointer;
+}
+
+.clear{background:#f0ad4e;color:white;}
+.review{background:#6f42c1;color:white;}
+.save{background:#28a745;color:white;}
+.prev{background:#007bff;color:white;}
+.submit{background:#dc3545;color:white;}
+
+/* PALETTE */
+.palette {
+    display:grid;
+    grid-template-columns:repeat(5,1fr);
+    gap:8px;
+}
+
+.palette div {
+    padding:10px;
+    text-align:center;
+    color:white;
+    border-radius:4px;
+    cursor:pointer;
+}
+
+.not-visited{background:#ccc;}
+.not-answered{background:#d9534f;}
+.answered{background:#28a745;}
+.review{background:#6f42c1;}
+.answered-review{background:#f0ad4e;}
+
+.active { border:2px solid black; }
+
+/* RESULT */
+.result-header {
+    background: linear-gradient(135deg,#667eea,#764ba2);
+    color:white;
+    padding:30px;
+    text-align:center;
+}
+
+/* SMALL CHART */
+.chart-box {
+    width:220px;
+    height:220px;
+    margin:20px auto;
+}
+
+.analysis-box {
+    background:#f8f9fa;
+    padding:20px;
+    margin:20px;
+    border-radius:10px;
+}
+
+.review-card {
+    background:white;
+    margin:20px;
+    padding:15px;
+    border-radius:10px;
+    border-left:5px solid #ccc;
+}
+
+.correct { color:green; font-weight:bold; }
+.wrong { color:red; font-weight:bold; }
+</style>
+</head>
+
+<body>
+
+<!-- START -->
+<div id="startScreen">
+    <h1>CUET Practice Exam</h1>
+    <h2>Welcome to your CUET Practice Paper</h2>
+    <p>All the best babyyy ❤️</p>
+    <button onclick="startTest()">Start Test</button>
+</div>
+
+<!-- TEST -->
+<div id="testUI" style="display:none;">
+<div class="header">
+    <div>CUET Mock Test</div>
+    <div>Time Left: <span id="time">80:00</span></div>
+</div>
+
+<div class="container">
+
+<div class="left">
+    <div id="questionBox" class="question"></div>
+    <div id="optionsBox" class="options"></div>
+
+    <div class="controls">
+        <button class="prev" onclick="prevQuestion()">Previous</button>
+        <button class="clear" onclick="clearResponse()">Clear</button>
+        <button class="review" onclick="markReview()">Mark</button>
+        <button class="save" onclick="nextQuestion()">Save & Next</button>
+        <button class="submit" onclick="submitTest()">Submit</button>
+    </div>
+</div>
+
+<div class="right">
+    <h3>Palette</h3>
+    <div id="palette" class="palette"></div>
+
+    <h4>Legend</h4>
+    <p>⬜ Not Visited</p>
+    <p>🟥 Not Answered</p>
+    <p>🟩 Answered</p>
+    <p>🟪 Marked</p>
+    <p>🟧 Answered & Marked</p>
+</div>
+
+</div>
+</div>
+
+<!-- RESULT -->
+<div id="resultArea" style="display:none;"></div>
+
+<script>
+
+/* QUESTIONS */
+const questions = [
+/* ---- ENGLISH SECTION Q1–Q15 ---- */
+
+{
+  q: `<b>Passage:</b><br>
+  The lifestyle of modern humans is rapidly changing due to technological advancements. While automation has reduced physical labor, it has significantly increased sedentary habits. People spend hours in front of screens, leading to digital eye strain and poor posture. Health experts suggest taking frequent breaks and engaging in daily physical activities to counter these effects. Furthermore, the constant influx of notifications impacts attention spans, making deep focus a rare skill in the digital age.<br><br>
+
+  <b>Question:</b> According to the passage, what is a direct consequence of increased automation?`,
+  options: [
+    "Better physical health",
+    "Reduction in physical labor",
+    "Improved attention spans",
+    "Decrease in screen time"
+  ],
+  answer: 1,
+  subject: "English"
+},
+
+{
+  q: `<b>Passage:</b><br>
+  The lifestyle of modern humans is rapidly changing due to technological advancements.<br><br>
+
+  <b>Question:</b> Identify the part of speech of the underlined word: "The lifestyle of modern humans is <u>rapidly</u> changing."`,
+  options: [
+    "Adjective",
+    "Adverb",
+    "Verb",
+    "Noun"
+  ],
+  answer: 1,
+  subject: "English"
+},
+
+{
+  q: `<b>Passage:</b><br>
+  The lifestyle of modern humans is rapidly changing due to technological advancements.<br><br>
+
+  <b>Question:</b> Which of the following is a synonym for the word 'sedentary' as used in the passage?`,
+  options: [
+    "Active",
+    "Inactive",
+    "Mobile",
+    "Transient"
+  ],
+  answer: 1,
+  subject: "English"
+},
+
+{
+  q: "Fill in the blank with the correct modal: Modern lifestyle choices ________ lead to severe health issues if left unchecked.",
+  options: [
+    "must",
+    "can",
+    "should",
+    "ought to"
+  ],
+  answer: 1,
+  subject: "English"
+},
+
+{
+  q: 'Choose the correct passive voice version of: "Health experts suggest frequent breaks."',
+  options: [
+    "Frequent breaks are suggested by health experts.",
+    "Frequent breaks were suggested by health experts.",
+    "Frequent breaks are being suggested by health experts.",
+    "Frequent breaks have been suggested by health experts."
+  ],
+  answer: 0,
+  subject: "English"
+},
+
+{
+  q: "Choose the correct antonym for the word 'Transient'.",
+  options: [
+    "Temporary",
+    "Permanent",
+    "Fleeting",
+    "Brief"
+  ],
+  answer: 1,
+  subject: "English"
+},
+
+{
+  q: 'Identify the figure of speech in the sentence: "The autumn leaves danced across the lawn."',
+  options: [
+    "Simile",
+    "Metaphor",
+    "Personification",
+    "Hyperbole"
+  ],
+  answer: 2,
+  subject: "English"
+},
+
+{
+  q: "Select the correct phrasal verb to fill in the blank: The manager decided to ________ the meeting until next Monday.",
+  options: [
+    "put off",
+    "put out",
+    "call at",
+    "carry on"
+  ],
+  answer: 0,
+  subject: "English"
+},
+
+{
+  q: "Fill in the blank with the correct preposition: She has been studying in this college ________ three years.",
+  options: [
+    "since",
+    "for",
+    "from",
+    "during"
+  ],
+  answer: 1,
+  subject: "English"
+},
+
+{
+  q: "Rearrange the following parts (P, Q, R, S) to form a meaningful sentence.<br><br>P: to the library<br>Q: Rohan went<br>R: a book on history<br>S: to borrow",
+  options: [
+    "QPSR",
+    "SPRQ",
+    "RQPS",
+    "PRQS"
+  ],
+  answer: 0,
+  subject: "English"
+},
+
+{
+  q: 'Choose the correct one-word substitute for: "A person who looks at the brighter side of things."',
+  options: [
+    "Pessimist",
+    "Optimist",
+    "Philanthropist",
+    "Introvert"
+  ],
+  answer: 1,
+  subject: "English"
+},
+
+{
+  q: "Fill in the blank with the correct determiner: There is ________ hope left for the missing hikers due to the worsening weather.",
+  options: [
+    "few",
+    "a few",
+    "little",
+    "many"
+  ],
+  answer: 2,
+  subject: "English"
+},
+
+{
+  q: 'Identify the correct tense used in the sentence: "By next December, we will have lived in this city for ten years."',
+  options: [
+    "Future Continuous",
+    "Future Perfect",
+    "Future Perfect Continuous",
+    "Present Perfect"
+  ],
+  answer: 2,
+  subject: "English"
+},
+
+{
+  q: 'Identify the part of speech of the underlined word: "<u>Alas!</u> We lost the closely contested match."',
+  options: [
+    "Conjunction",
+    "Interjection",
+    "Preposition",
+    "Pronoun"
+  ],
+  answer: 1,
+  subject: "English"
+},
+
+{
+  q: 'Change the following sentence into active voice: "The house was painted by Rohit last week."',
+  options: [
+    "Rohit paints the house last week.",
+    "Rohit was painting the house last week.",
+    "Rohit painted the house last week.",
+    "Rohit has painted the house last week."
+  ],
+  answer: 2,
+  subject: "English"
+},
+/* ---- ENGLISH SECTION Q16–Q35 ---- */
+
+{
+  q: `<b>Passage:</b><br>
+  Environmental conservation has transitioned from a niche concern to a global imperative. The melting of polar ice caps, erratic weather systems, and the loss of biodiversity are stark reminders of climate change. Nations are trying to shift toward renewable energy sources like solar and wind power. However, the transition requires massive economic investments and political will. Individual efforts, such as reducing plastic usage and conserving water, play an equally vital role in saving the planet.<br><br>
+
+  <b>Question:</b> What does the passage highlight as a requirement for shifting to renewable energy?`,
+  options: [
+    "Niche concerns",
+    "Plastic reduction",
+    "Economic investments and political will",
+    "Polar ice melting"
+  ],
+  answer: 2,
+  subject: "English"
+},
+
+{
+  q: 'Choose the correct figure of speech used in the phrase: "The melting ice caps are weeping rivers of distress."',
+  options: [
+    "Personification",
+    "Oxymoron",
+    "Pun",
+    "Simile"
+  ],
+  answer: 0,
+  subject: "English"
+},
+
+{
+  q: "Fill in the blank with the correct tense form: Scientists ________ data on global warming for several decades now.",
+  options: [
+    "collected",
+    "have been collecting",
+    "will collect",
+    "are collecting"
+  ],
+  answer: 1,
+  subject: "English"
+},
+
+{
+  q: "What is the antonym of the word 'Erratic' as used in the passage?",
+  options: [
+    "Unpredictable",
+    "Consistent",
+    "Unstable",
+    "Changing"
+  ],
+  answer: 1,
+  subject: "English"
+},
+
+{
+  q: "Fill in the blank with a suitable determiner: ________ country needs to contribute to the fight against climate change.",
+  options: [
+    "All",
+    "Both",
+    "Every",
+    "Many"
+  ],
+  answer: 2,
+  subject: "English"
+},
+
+{
+  q: 'Choose the correct one-word substitute for: "An office or position with good salary but no work."',
+  options: [
+    "Sinecure",
+    "Honorary",
+    "Voluntary",
+    "Insolvent"
+  ],
+  answer: 0,
+  subject: "English"
+},
+
+{
+  q: "Select the correct phrasal verb: The firemen managed to ________ the blazing fire after two hours.",
+  options: [
+    "put down",
+    "put out",
+    "put up",
+    "put off"
+  ],
+  answer: 1,
+  subject: "English"
+},
+
+{
+  q: "Fill in the blank with the correct preposition: He is very fond ________ listening to classical music.",
+  options: [
+    "off",
+    "of",
+    "about",
+    "with"
+  ],
+  answer: 1,
+  subject: "English"
+},
+
+{
+  q: 'Identify the part of speech of the underlined word: "She bought a <u>beautiful</u> dress for the party."',
+  options: [
+    "Noun",
+    "Adverb",
+    "Adjective",
+    "Pronoun"
+  ],
+  answer: 2,
+  subject: "English"
+},
+
+{
+  q: "Rearrange the following parts (P, Q, R, S) to form a meaningful sentence.<br><br>P: results in failure<br>Q: without proper planning<br>R: working hard<br>S: often",
+  options: [
+    "RSQP",
+    "RQSP",
+    "QPSR",
+    "SPRQ"
+  ],
+  answer: 0,
+  subject: "English"
+},
+
+{
+  q: 'Choose the correct passive voice version of: "The chef is preparing a special dinner."',
+  options: [
+    "A special dinner is prepared by the chef.",
+    "A special dinner was being prepared by the chef.",
+    "A special dinner is being prepared by the chef.",
+    "A special dinner has been prepared by the chef."
+  ],
+  answer: 2,
+  subject: "English"
+},
+
+{
+  q: "Fill in the blank with the correct modal: You ________ follow the traffic rules to ensure safety on the road.",
+  options: [
+    "might",
+    "must",
+    "could",
+    "would"
+  ],
+  answer: 1,
+  subject: "English"
+},
+
+{
+  q: "Find the synonym of the word 'Abundant'.",
+  options: [
+    "Scarce",
+    "Plentiful",
+    "Meager",
+    "Deficient"
+  ],
+  answer: 1,
+  subject: "English"
+},
+
+{
+  q: "Complete the sentence with the correct tense: If it rains tomorrow, we ________ the football match.",
+  options: [
+    "would cancel",
+    "will cancel",
+    "cancelled",
+    "have cancelled"
+  ],
+  answer: 1,
+  subject: "English"
+},
+
+{
+  q: 'Identify the figure of speech: "He was as brave as a lion in the battlefield."',
+  options: [
+    "Metaphor",
+    "Simile",
+    "Alliteration",
+    "Onomatopoeia"
+  ],
+  answer: 1,
+  subject: "English"
+},
+
+{
+  q: "Fill in the blank with the correct determiner: I don't have ________ money left in my bank account.",
+  options: [
+    "many",
+    "some",
+    "any",
+    "few"
+  ],
+  answer: 2,
+  subject: "English"
+},
+
+{
+  q: 'Choose the correct one-word substitute for: "Something that cannot be heard."',
+  options: [
+    "Inedible",
+    "Inaudible",
+    "Illegible",
+    "Invisible"
+  ],
+  answer: 1,
+  subject: "English"
+},
+
+{
+  q: "Fill in the blank with the correct preposition: The meeting will commence ________ 10:00 AM sharp.",
+  options: [
+    "on",
+    "in",
+    "at",
+    "for"
+  ],
+  answer: 2,
+  subject: "English"
+},
+
+{
+  q: 'Change the sentence to active voice: "The novel was written by Charles Dickens."',
+  options: [
+    "Charles Dickens writes the novel.",
+    "Charles Dickens had written the novel.",
+    "Charles Dickens wrote the novel.",
+    "Charles Dickens was writing the novel."
+  ],
+  answer: 2,
+  subject: "English"
+},
+
+{
+  q: 'Identify the part of speech of the underlined word: "We decided to walk <u>under</u> the bridge."',
+  options: [
+    "Preposition",
+    "Conjunction",
+    "Adverb",
+    "Noun"
+  ],
+  answer: 0,
+  subject: "English"
+},
+/* ---- ENGLISH SECTION Q36–Q50 ---- */
+
+{
+  q: `<b>Passage:</b><br>
+  Art and literature have always served as a mirror to society. From ancient cave paintings to modern digital art, creative expressions reflect contemporary human struggles, beliefs, and triumphs. Literature allows readers to step into the shoes of characters from different eras and cultures, fostering deep empathy. In a world increasingly driven by data and hard sciences, the humanities remind us of our shared emotional landscape and ethical responsibilities.<br><br>
+
+  <b>Question:</b> What role do the humanities play in a data-driven world according to the passage?`,
+  options: [
+    "They help calculate complex scientific data.",
+    "They remind us of our emotional landscape and ethical responsibilities.",
+    "They replace the need for technological progress.",
+    "They focus strictly on ancient cave paintings."
+  ],
+  answer: 1,
+  subject: "English"
+},
+
+{
+  q: 'Choose the correct phrasal verb meaning for "step into the shoes of" as used contextually.',
+  options: [
+    "To wear someone's footwear",
+    "To experience life from another's perspective",
+    "To run away from a situation",
+    "To criticize someone else"
+  ],
+  answer: 1,
+  subject: "English"
+},
+
+{
+  q: "What is the synonym of the word 'Contemporary' as used in the passage?",
+  options: [
+    "Old-fashioned",
+    "Modern/Present-day",
+    "Future",
+    "Outdated"
+  ],
+  answer: 1,
+  subject: "English"
+},
+
+{
+  q: 'Identify the figure of speech in: "Art and literature have always served as a mirror to society."',
+  options: [
+    "Simile",
+    "Metaphor",
+    "Hyperbole",
+    "Paradox"
+  ],
+  answer: 1,
+  subject: "English"
+},
+
+{
+  q: "Fill in the blank with the correct tense form: Authors ________ society through their writings for centuries.",
+  options: [
+    "are reflecting",
+    "have reflected",
+    "reflect",
+    "will reflect"
+  ],
+  answer: 1,
+  subject: "English"
+},
+
+{
+  q: "Choose the correct antonym for 'Obsolete'.",
+  options: [
+    "Ancient",
+    "Current",
+    "Outmoded",
+    "Extinct"
+  ],
+  answer: 1,
+  subject: "English"
+},
+
+{
+  q: "Fill in the blank with the correct modal: ________ you please pass me the salt?",
+  options: [
+    "Should",
+    "Might",
+    "Could",
+    "Must"
+  ],
+  answer: 2,
+  subject: "English"
+},
+
+{
+  q: "Rearrange the parts (P, Q, R, S) to form a meaningful sentence.<br><br>P: is a good habit<br>Q: books regularly<br>R: reading variety of<br>S: in the morning",
+  options: [
+    "RQPS",
+    "PRQS",
+    "SQRP",
+    "QPSR"
+  ],
+  answer: 0,
+  subject: "English"
+},
+
+{
+  q: 'Identify the part of speech of the underlined word: "I wanted to go to the beach, <u>but</u> it started raining."',
+  options: [
+    "Preposition",
+    "Conjunction",
+    "Adjective",
+    "Interjection"
+  ],
+  answer: 1,
+  subject: "English"
+},
+
+{
+  q: "Fill in the blank with the correct determiner: She showed ________ interest in the project, so she was dropped from the team.",
+  options: [
+    "much",
+    "little",
+    "a lot of",
+    "many"
+  ],
+  answer: 1,
+  subject: "English"
+},
+
+{
+  q: 'Choose the correct one-word substitute for: "A remedy for all diseases."',
+  options: [
+    "Panacea",
+    "Antidote",
+    "Antibiotic",
+    "Narcotic"
+  ],
+  answer: 0,
+  subject: "English"
+},
+
+{
+  q: 'Change the sentence to passive voice: "The teacher praised the student."',
+  options: [
+    "The student is praised by the teacher.",
+    "The student was praised by the teacher.",
+    "The student has been praised by the teacher.",
+    "The student was being praised by the teacher."
+  ],
+  answer: 1,
+  subject: "English"
+},
+
+{
+  q: "Select the correct phrasal verb: You should never ________ upon poor people.",
+  options: [
+    "look down",
+    "look up",
+    "look after",
+    "look into"
+  ],
+  answer: 0,
+  subject: "English"
+},
+
+{
+  q: "Fill in the blank with the correct preposition: The cat jumped ________ the table to grab the fish.",
+  options: [
+    "on",
+    "onto",
+    "in",
+    "under"
+  ],
+  answer: 1,
+  subject: "English"
+},
+
+{
+  q: 'Identify the figure of speech: "The silent screams of the victims were finally heard."',
+  options: [
+    "Simile",
+    "Oxymoron",
+    "Metaphor",
+    "Personification"
+  ],
+  answer: 1,
+  subject: "English"
+},
+
+];
+
+/* STATE */
+let currentQuestion=0;
+let userAnswers=new Array(questions.length).fill(null);
+let status=new Array(questions.length).fill("not-visited");
+let timer;
+
+/* START */
+function startTest(){
+document.getElementById("startScreen").style.display="none";
+document.getElementById("testUI").style.display="block";
+startTimer();
+loadQuestion();
+}
+
+/* TIMER 80 MIN */
+function startTimer(){
+let t=2880;
+timer=setInterval(()=>{
+t--;
+let m=Math.floor(t/60);
+let s=t%60;
+document.getElementById("time").innerText=`${m}:${s<10?"0":""}${s}`;
+if(t<=0){clearInterval(timer);submitTest();}
+},1000);
+}
+
+/* LOAD */
+function loadQuestion(){
+const q=questions[currentQuestion];
+document.getElementById("questionBox").innerHTML=(currentQuestion+1)+". "+q.q;
+
+let html="";
+q.options.forEach((opt,i)=>{
+html+=`<label>
+<input type="radio" name="opt"
+${userAnswers[currentQuestion]===i?"checked":""}
+onchange="saveAnswer(${i})">${opt}</label>`;
+});
+document.getElementById("optionsBox").innerHTML=html;
+
+if(status[currentQuestion]==="not-visited")
+status[currentQuestion]="not-answered";
+
+updatePalette();
+}
+
+/* SAVE */
+function saveAnswer(i){
+userAnswers[currentQuestion]=i;
+status[currentQuestion]=(status[currentQuestion]==="review")?"answered-review":"answered";
+updatePalette();
+}
+
+/* CLEAR */
+function clearResponse(){
+userAnswers[currentQuestion]=null;
+status[currentQuestion]=(status[currentQuestion]==="answered-review")?"review":"not-answered";
+loadQuestion();
+}
+
+/* REVIEW */
+function markReview(){
+status[currentQuestion]=(userAnswers[currentQuestion]!=null)?"answered-review":"review";
+updatePalette();
+}
+
+/* NAV */
+function nextQuestion(){ if(currentQuestion<questions.length-1){currentQuestion++;loadQuestion();}}
+function prevQuestion(){ if(currentQuestion>0){currentQuestion--;loadQuestion();}}
+function goToQuestion(i){currentQuestion=i;loadQuestion();}
+
+/* PALETTE */
+function updatePalette(){
+let html="";
+status.forEach((st,i)=>{
+html+=`<div class="${st} ${i===currentQuestion?'active':''}" onclick="goToQuestion(${i})">${i+1}</div>`;
+});
+document.getElementById("palette").innerHTML=html;
+}
+
+/* RESULT */
+function submitTest(){
+clearInterval(timer);
+
+let correct=0,wrong=0,un=0;
+
+questions.forEach((q,i)=>{
+if(userAnswers[i]==null) un++;
+else if(userAnswers[i]===q.answer) correct++;
+else wrong++;
+});
+
+let score=correct*5-wrong;
+
+let reviewHTML="";
+questions.forEach((q,i)=>{
+reviewHTML+=`<div class="review-card"><p><b>Q${i+1}. ${q.q}</b></p>`;
+q.options.forEach((opt,idx)=>{
+let cls="";
+if(idx===q.answer) cls="correct";
+if(userAnswers[i]===idx && idx!==q.answer) cls="wrong";
+reviewHTML+=`<p class="${cls}">${opt}</p>`;
+});
+reviewHTML+=`<p><b>Your:</b> ${userAnswers[i]==null?"Not Attempted":q.options[userAnswers[i]]}</p>`;
+reviewHTML+=`<p><b>Correct:</b> ${q.options[q.answer]}</p></div>`;
+});
+
+document.getElementById("testUI").style.display="none";
+document.getElementById("resultArea").style.display="block";
+
+document.getElementById("resultArea").innerHTML=`
+<div class="result-header">
+<h1>Analysis</h1>
+<h2>Score: ${score}</h2>
+<p>Correct:${correct} Wrong:${wrong} Unattempted:${un}</p>
+
+<div class="chart-box">
+<canvas id="chart"></canvas>
+</div>
+</div>
+
+<h2 style="text-align:center;">Detailed Review</h2>
+${reviewHTML}
+`;
+
+new Chart(document.getElementById("chart"),{
+type:'doughnut',
+data:{labels:["Correct","Wrong","Unattempted"],datasets:[{data:[correct,wrong,un]}]},
+options:{responsive:true,maintainAspectRatio:false}
+});
+
+
+/* CHART */
+new Chart(document.getElementById("chart"),{
+type:'doughnut',
+data:{
+labels:["Correct","Wrong","Unattempted"],
+datasets:[{data:[correct,wrong,un]}]
+},
+options:{responsive:true,maintainAspectRatio:false}
+});
+}
+
+new Chart(document.getElementById("chart"),{
+type:'doughnut',
+data:{labels:["Correct","Wrong","Unattempted"],datasets:[{data:[correct,wrong,un]}]},
+options:{responsive:true,maintainAspectRatio:false}
+});
+
+</script>
+
+</body>
+</html>
